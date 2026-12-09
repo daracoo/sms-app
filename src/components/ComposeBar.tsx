@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
-import { View, TextInput, Pressable, Text, StyleSheet } from "react-native";
+import { ComponentRef, useCallback, useEffect, useRef, useState } from "react";
+import {
+  View,
+  TextInput,
+  Pressable,
+  Text,
+  Keyboard,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardHeight } from "@/components/hooks/useKeyboardHeight";
 import { Message } from "@/data/message";
 import { useTheme } from "@/theme";
 
@@ -27,12 +34,49 @@ export default function ComposeBar({
   const [text, setText] = useState("");
   const [sender, setSender] = useState<Sender>("me");
   const insets = useSafeAreaInsets();
-  const keyboardHeight = useKeyboardHeight();
   const isEditing = editingText !== null;
   const activeSender = lockedSender ?? sender;
   const canSend = !disabled && text.trim().length > 0;
   const sendColor =
     !isEditing && activeSender === "them" ? colors.sendThem : colors.primary;
+
+  const barRef = useRef<ComponentRef<typeof View>>(null);
+  const keyboardTopRef = useRef<number | null>(null);
+  const [openPadding, setOpenPadding] = useState<number | null>(null);
+
+  const paddingBottom = openPadding ?? 8 + insets.bottom;
+  const paddingRef = useRef(paddingBottom);
+  paddingRef.current = paddingBottom;
+
+  const recompute = useCallback(() => {
+    const keyboardTop = keyboardTopRef.current;
+    if (keyboardTop === null) return;
+    barRef.current?.measureInWindow((_x, y, _w, h) => {
+      const contentBottom = y + h - paddingRef.current;
+      setOpenPadding(Math.round(8 + Math.max(0, contentBottom - keyboardTop)));
+    });
+  }, []);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const show = Keyboard.addListener(showEvent, (e) => {
+      keyboardTopRef.current = e.endCoordinates.screenY;
+      recompute();
+    });
+    const hide = Keyboard.addListener(hideEvent, () => {
+      keyboardTopRef.current = null;
+      setOpenPadding(null);
+    });
+
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [recompute]);
 
   useEffect(() => {
     if (editingText !== null) setText(editingText);
@@ -51,12 +95,11 @@ export default function ComposeBar({
 
   return (
     <View
+      ref={barRef}
+      onLayout={recompute}
       style={[
         styles.container,
-        {
-          backgroundColor: colors.background,
-          paddingBottom: 8 + keyboardHeight + insets.bottom,
-        },
+        { backgroundColor: colors.background, paddingBottom },
       ]}
     >
       {isEditing ? (
