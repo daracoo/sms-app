@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Messages",
-    "slug": "Messages",
+    "slug": "sms-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/sms-icon.jpeg",
@@ -18,7 +18,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "bundler": "metro",
+      "output": "single",
       "favicon": "./assets/sms-icon.jpeg"
     },
     "plugins": [
@@ -28,7 +29,10 @@
         {
           "backgroundColor": "#208AEF"
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
