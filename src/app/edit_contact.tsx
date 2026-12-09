@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useChat } from "../context/ChatContext";
+import { useChat } from "@/context/ChatContext";
+import { useTheme } from "@/theme";
 
 export default function EditContactScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { colors } = useTheme();
   const { conversations, updateContact } = useChat();
   const conversation = conversations.find((c) => c.id === id);
 
@@ -14,8 +16,8 @@ export default function EditContactScreen() {
 
   if (!conversation) {
     return (
-      <View style={styles.container}>
-        <Text>Conversation not found</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.text }}>Conversation not found</Text>
       </View>
     );
   }
@@ -29,26 +31,32 @@ export default function EditContactScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Name</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.label, { color: colors.subtext }]}>Name</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { backgroundColor: colors.card, color: colors.text }]}
         value={name}
         onChangeText={setName}
         placeholder="Contact name"
+        placeholderTextColor={colors.placeholder}
       />
 
-      <Text style={styles.label}>Phone number</Text>
+      <Text style={[styles.label, { color: colors.subtext }]}>Phone number</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, { backgroundColor: colors.card, color: colors.text }]}
         value={phone}
         onChangeText={setPhone}
         placeholder="Phone number"
+        placeholderTextColor={colors.placeholder}
         keyboardType="phone-pad"
       />
 
       <Pressable
-        style={[styles.saveButton, !canSave && styles.saveDisabled]}
+        style={[
+          styles.saveButton,
+          { backgroundColor: colors.primary },
+          !canSave && styles.saveDisabled,
+        ]}
         onPress={handleSave}
         disabled={!canSave}
       >
@@ -61,26 +69,22 @@ export default function EditContactScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
     padding: 16,
   },
   label: {
     fontSize: 14,
-    color: "#888",
     marginBottom: 6,
     marginTop: 12,
   },
   input: {
-    backgroundColor: "#F1F1F3",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     fontSize: 16,
   },
   saveButton: {
-    backgroundColor: "#4F8EF7",
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: 14,
+    paddingVertical: 15,
     alignItems: "center",
     marginTop: 28,
   },

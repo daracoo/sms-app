@@ -4,17 +4,22 @@ import {
   Text,
   FlatList,
   Pressable,
-  Alert,
+  Platform,
+  ToastAndroid,
   StyleSheet,
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import MessageBubble from "../../components/MessageBubble";
-import DateSeparator from "../../components/DateSeparator";
-import ComposeBar from "../../components/ComposeBar";
-import { Message } from "@/data/message";
-import { useChat } from "../../context/ChatContext";
-import { formatDayLabel, startOfDay } from "../../utils/date";
+import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import MessageBubble from "@/components/MessageBubble";
+import DateSeparator from "@/components/DateSeparator";
+import ComposeBar from "@/components/ComposeBar";
 import RepliesDisabledNotice from "@/components/RepliesDisabledNotice";
+import MessageActionSheet from "@/components/MessageActionSheet";
+import { Message } from "@/data/message";
+import { useChat } from "@/context/ChatContext";
+import { formatDayLabel, startOfDay } from "@/utils/date";
+import { useTheme } from "@/theme";
 
 type ListItem =
   | { type: "date"; id: string; label: string }
@@ -23,13 +28,16 @@ type ListItem =
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { colors } = useTheme();
   const { conversations, messages, sendMessage, editMessage, deleteMessage } =
     useChat();
   const conversation = conversations.find((c) => c.id === id);
   const chatMessages = messages[id] ?? [];
   const listRef = useRef<FlatList<ListItem>>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Message | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+
   const repliesDisabled = conversation?.repliesDisabled ?? false;
   const showNotice = repliesDisabled && !unlocked && editingId === null;
 
@@ -57,22 +65,28 @@ export default function ChatScreen() {
 
   if (!conversation) {
     return (
-      <View style={styles.center}>
-        <Text>Conversation not found</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.text }}>Conversation not found</Text>
       </View>
     );
   }
 
-  const handleLongPress = (message: Message) => {
-    Alert.alert("Message", undefined, [
-      { text: "Edit", onPress: () => setEditingId(message.id) },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => deleteMessage(conversation.id, message.id),
-      },
-      { text: "Cancel", style: "cancel" },
-    ]);
+  const handleCopy = async (message: Message) => {
+    setSelected(null);
+    await Clipboard.setStringAsync(message.text);
+    if (Platform.OS === "android") {
+      ToastAndroid.show("Message copied", ToastAndroid.SHORT);
+    }
+  };
+
+  const handleEdit = (message: Message) => {
+    setSelected(null);
+    setEditingId(message.id);
+  };
+
+  const handleDelete = (message: Message) => {
+    setSelected(null);
+    deleteMessage(conversation.id, message.id);
   };
 
   const handleSend = (text: string, sender: Message["sender"]) => {
@@ -85,12 +99,13 @@ export default function ChatScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
           title: conversation.name,
           headerRight: () => (
             <Pressable
+              hitSlop={10}
               onPress={() =>
                 router.push({
                   pathname: "/edit_contact",
@@ -98,7 +113,7 @@ export default function ChatScreen() {
                 })
               }
             >
-              <Text style={styles.headerButton}>Edit</Text>
+              <Ionicons name="create-outline" size={24} color={colors.text} />
             </Pressable>
           ),
         }}
@@ -113,7 +128,7 @@ export default function ChatScreen() {
           ) : (
             <MessageBubble
               message={item.message}
-              onLongPress={() => handleLongPress(item.message)}
+              onLongPress={() => setSelected(item.message)}
             />
           )
         }
@@ -122,6 +137,7 @@ export default function ChatScreen() {
           listRef.current?.scrollToEnd({ animated: true })
         }
       />
+
       {showNotice ? (
         <RepliesDisabledNotice onUnlock={() => setUnlocked(true)} />
       ) : (
@@ -132,6 +148,14 @@ export default function ChatScreen() {
           lockedSender={repliesDisabled ? "them" : undefined}
         />
       )}
+
+      <MessageActionSheet
+        message={selected}
+        onClose={() => setSelected(null)}
+        onCopy={handleCopy}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
     </View>
   );
 }
@@ -139,7 +163,6 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
   },
   center: {
     flex: 1,
@@ -148,10 +171,5 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 12,
-  },
-  headerButton: {
-    color: "#4F8EF7",
-    fontSize: 16,
-    fontWeight: "600",
   },
 });

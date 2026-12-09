@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import ComposeBar from "../components/ComposeBar";
-import { useChat } from "../context/ChatContext";
-import { Message } from "../data/message";
+import ComposeBar from "@/components/ComposeBar";
+import { useChat } from "@/context/ChatContext";
+import { Message } from "@/data/message";
+import { useTheme } from "@/theme";
 
 export default function NewMessageScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { startConversation } = useChat();
   const [phone, setPhone] = useState("");
 
@@ -16,14 +18,15 @@ export default function NewMessageScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.toRow}>
-        <Text style={styles.toLabel}>To:</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.toRow, { backgroundColor: colors.card }]}>
+        <Text style={[styles.toLabel, { color: colors.subtext }]}>To:</Text>
         <TextInput
-          style={styles.toInput}
+          style={[styles.toInput, { color: colors.text }]}
           value={phone}
           onChangeText={setPhone}
           placeholder="Phone number"
+          placeholderTextColor={colors.placeholder}
           keyboardType="phone-pad"
           autoFocus
         />
@@ -37,18 +40,17 @@ export default function NewMessageScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
   },
   toRow: {
     flexDirection: "row",
     alignItems: "center",
+    marginHorizontal: 12,
+    marginTop: 4,
     paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#ddd",
+    borderRadius: 16,
   },
   toLabel: {
     fontSize: 16,
-    color: "#888",
     marginRight: 8,
   },
   toInput: {

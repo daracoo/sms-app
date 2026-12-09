@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { View, TextInput, Pressable, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardHeight } from "../components/hooks/useKeyboardHeight";
-import { Message } from "../data/message";
+import { useKeyboardHeight } from "@/components/hooks/useKeyboardHeight";
+import { Message } from "@/data/message";
+import { useTheme } from "@/theme";
 
 type Sender = Message["sender"];
 
@@ -21,13 +23,16 @@ export default function ComposeBar({
   onCancelEdit,
   lockedSender,
 }: Props) {
+  const { colors } = useTheme();
   const [text, setText] = useState("");
   const [sender, setSender] = useState<Sender>("me");
-  const activeSender = lockedSender ?? sender;
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
   const isEditing = editingText !== null;
+  const activeSender = lockedSender ?? sender;
   const canSend = !disabled && text.trim().length > 0;
+  const sendColor =
+    !isEditing && activeSender === "them" ? colors.sendThem : colors.primary;
 
   useEffect(() => {
     if (editingText !== null) setText(editingText);
@@ -48,51 +53,62 @@ export default function ComposeBar({
     <View
       style={[
         styles.container,
-        { paddingBottom: 8 + keyboardHeight + insets.bottom },
+        {
+          backgroundColor: colors.background,
+          paddingBottom: 8 + keyboardHeight + insets.bottom,
+        },
       ]}
     >
       {isEditing ? (
-        <View style={styles.editBanner}>
-          <Text style={styles.editLabel}>Editing message</Text>
-          <Pressable onPress={handleCancel}>
-            <Text style={styles.cancel}>Cancel</Text>
+        <View style={styles.banner}>
+          <Text style={[styles.bannerLabel, { color: colors.subtext }]}>
+            Editing message
+          </Text>
+          <Pressable onPress={handleCancel} hitSlop={8}>
+            <Text style={[styles.cancel, { color: colors.primary }]}>
+              Cancel
+            </Text>
           </Pressable>
         </View>
       ) : lockedSender ? null : (
         <View style={styles.senderRow}>
-          <Text style={styles.senderLabel}>Send as:</Text>
-          <Pressable
-            style={[styles.chip, sender === "me" && styles.chipMe]}
-            onPress={() => setSender("me")}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                sender === "me" && styles.chipTextActive,
-              ]}
-            >
-              Me
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.chip, sender === "them" && styles.chipThem]}
-            onPress={() => setSender("them")}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                sender === "them" && styles.chipTextActive,
-              ]}
-            >
-              Them
-            </Text>
-          </Pressable>
+          <Text style={[styles.senderLabel, { color: colors.subtext }]}>
+            Send as:
+          </Text>
+          {(["me", "them"] as Sender[]).map((s) => {
+            const active = sender === s;
+            const bg = active
+              ? s === "me"
+                ? colors.primary
+                : colors.sendThem
+              : colors.card;
+            return (
+              <Pressable
+                key={s}
+                style={[styles.chip, { backgroundColor: bg }]}
+                onPress={() => setSender(s)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: active ? "#FFFFFF" : colors.subtext },
+                    active && styles.chipTextActive,
+                  ]}
+                >
+                  {s === "me" ? "Me" : "Them"}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       )}
 
       <View style={styles.row}>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            { backgroundColor: colors.card, color: colors.inputText },
+          ]}
           value={text}
           onChangeText={setText}
           placeholder={
@@ -100,18 +116,23 @@ export default function ComposeBar({
               ? "Message from them"
               : "Text message"
           }
+          placeholderTextColor={colors.placeholder}
           multiline
         />
         <Pressable
           style={[
             styles.sendButton,
-            !isEditing && activeSender === "them" && styles.sendThem,
+            { backgroundColor: sendColor },
             !canSend && styles.sendDisabled,
           ]}
           onPress={handleSend}
           disabled={!canSend}
         >
-          <Text style={styles.sendText}>{isEditing ? "Save" : "Send"}</Text>
+          <Ionicons
+            name={isEditing ? "checkmark" : "send"}
+            size={20}
+            color="#FFFFFF"
+          />
         </Pressable>
       </View>
     </View>
@@ -120,35 +141,29 @@ export default function ComposeBar({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingTop: 8,
-    backgroundColor: "white",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#ddd",
   },
-  editBanner: {
+  banner: {
     flexDirection: "row",
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingBottom: 8,
   },
-  editLabel: {
-    color: "#888",
+  bannerLabel: {
     fontSize: 14,
   },
   cancel: {
-    color: "#4F8EF7",
     fontSize: 14,
     fontWeight: "600",
   },
   senderRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingBottom: 8,
   },
   senderLabel: {
-    color: "#888",
     fontSize: 14,
     marginRight: 8,
   },
@@ -156,21 +171,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 5,
     borderRadius: 14,
-    backgroundColor: "#F1F1F3",
     marginRight: 6,
-  },
-  chipMe: {
-    backgroundColor: "#4F8EF7",
-  },
-  chipThem: {
-    backgroundColor: "#8E8E93",
   },
   chipText: {
     fontSize: 14,
-    color: "#555",
   },
   chipTextActive: {
-    color: "white",
     fontWeight: "600",
   },
   row: {
@@ -180,28 +186,20 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     maxHeight: 120,
-    backgroundColor: "#F1F1F3",
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     fontSize: 16,
     marginRight: 8,
   },
   sendButton: {
-    backgroundColor: "#4F8EF7",
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  sendThem: {
-    backgroundColor: "#8E8E93",
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
   },
   sendDisabled: {
     opacity: 0.4,
-  },
-  sendText: {
-    color: "white",
-    fontWeight: "600",
-    fontSize: 16,
   },
 });
